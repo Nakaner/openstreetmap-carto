@@ -21,7 +21,9 @@ polygon:
     where: |-
       (
         landuse IS NOT NULL
-        OR leisure IS NOT NULL
+        OR leisure IN ('swimming_pool', 'playground', 'park', 'garden',
+                       'golf_course', 'miniature_golf', 'sports_centre', 'stadium', 'pitch', 'ice_rink',
+                       'track', 'dog_park', 'fitness_station', 'water_park')
         OR aeroway IN ('apron', 'aerodrome')
         OR (tags->'golf') IS NOT NULL
         OR amenity IN ('parking', 'bicycle_parking', 'motorcycle_parking', 'taxi', 'university', 'college', 'school', 'hospital', 'kindergarten',
