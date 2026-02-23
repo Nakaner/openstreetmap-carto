@@ -17,6 +17,25 @@ line:
     where: waterway IN ('river', 'canal', 'stream', 'drain', 'ditch', 'fish_pass')
 polygon:
   # The polygon table is by far the largest, and generally the slowest
+  landcover:
+    where: |-
+      (
+        landuse IS NOT NULL
+        OR leisure IS NOT NULL
+        OR aeroway IN ('apron', 'aerodrome')
+        OR (tags->'golf') IS NOT NULL
+        OR amenity IN ('parking', 'bicycle_parking', 'motorcycle_parking', 'taxi', 'university', 'college', 'school', 'hospital', 'kindergarten',
+                       'grave_yard', 'place_of_worship', 'prison', 'clinic', 'ferry_terminal', 'marketplace', 'community_centre', 'social_facility',
+                       'arts_centre', 'parking_space', 'bus_station', 'fire_station', 'police')
+        OR man_made IN ('works', 'wastewater_plant','water_works')
+        OR "natural" IN ('beach', 'shoal', 'heath', 'mud', 'wetland', 'grassland', 'wood', 'sand', 'scree', 'shingle', 'bare_rock', 'scrub')
+        OR power IN ('plant', 'substation', 'generator')
+        OR shop IN ('mall')
+        OR tourism IN ('camp_site', 'caravan_site', 'picnic_site')
+        OR highway IN ('services', 'rest_area')
+        OR railway = 'station'
+      )
+      AND building IS NULL
   name:
     function: ST_PointOnSurface(way)
     where: name IS NOT NULL
