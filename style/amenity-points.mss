@@ -42,6 +42,7 @@
 
 @private-opacity: 0.33;
 
+#amenity-points-medium-zoom,
 #amenity-points {
   [feature = 'tourism_alpine_hut'][zoom >= 13],
   [feature = 'tourism_wilderness_hut'][zoom >= 13],
@@ -1614,7 +1615,8 @@
 
 /* Note that these layers are also used in water.mss */
 #text-poly-low-zoom[zoom < 10],
-#text-point[zoom >= 10] {
+#text-point-medium-zoom[zoom < 16],
+#text-point[zoom >= 16] {
   [feature = 'place_island'][zoom >= 4][way_pixels > 3000],
   [feature = 'place_island'][zoom >= 16],
   [feature = 'place_islet'][zoom >= 11][way_pixels > 3000],

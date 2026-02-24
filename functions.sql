@@ -103,3 +103,151 @@ SELECT
 		ELSE CAST(ROUND(LOG(2, 559082264.028 / scale_denominator)) AS integer)
 	END
 $$;
+
+CREATE OR REPLACE FUNCTION carto_amenity_points_medium(
+  access TEXT,
+  aeroway TEXT,
+  amenity TEXT,
+  barrier TEXT,
+  boundary TEXT,
+  building TEXT,
+  highway TEXT,
+  historic TEXT,
+  landuse TEXT,
+  leisure TEXT,
+  man_made TEXT,
+  military TEXT,
+  "natural" TEXT,
+  place TEXT,
+  power TEXT,
+  ref TEXT,
+  religion TEXT,
+  shop TEXT,
+  tourism TEXT,
+  waterway TEXT,
+  tags HSTORE,
+  way_area REAL
+)
+  RETURNS TEXT
+  LANGUAGE SQL
+  IMMUTABLE PARALLEL SAFE
+AS $$
+SELECT
+  COALESCE(
+    'aeroway_' || CASE WHEN aeroway IN ('apron', 'aerodrome') THEN aeroway END,
+    'tourism_' || CASE WHEN tourism IN ('alpine_hut',
+                                        'theme_park', 'wilderness_hut',
+                                        'zoo') THEN tourism END,
+    'amenity_' || CASE WHEN amenity IN ('college',
+                                        'ferry_terminal', 'grave_yard',
+                                        'hospital', 'kindergarten',
+                                        'school',
+                                        'university') THEN amenity END,
+    'leisure_' || CASE WHEN leisure IN ('garden', 'golf_course', 'ice_rink', 'marina',
+                                        'park', 'pitch',
+                                        'stadium', 'swimming_pool', 'track') THEN leisure END,
+    'power_' || CASE WHEN power IN ('plant', 'generator', 'substation') THEN power END,
+    'man_made_' || CASE WHEN (man_made IN ('communications_tower', 'lighthouse', 'mast',
+                                           'telescope', 'tower', 'wastewater_plant', 'water_works', 'works')
+                                AND (tags->'location' NOT IN ('roof', 'rooftop') OR NOT (tags ? 'location'))) THEN man_made END,
+    'landuse_' || CASE WHEN landuse IN ('reservoir', 'basin', 'recreation_ground', 'village_green', 'quarry', 'vineyard', 'orchard', 'cemetery',
+                                        'residential', 'garages', 'meadow', 'grass', 'allotments', 'forest', 'farmyard', 'farmland',
+                                        'greenhouse_horticulture', 'retail', 'industrial', 'railway', 'commercial', 'brownfield', 'landfill',
+                                        'construction', 'salt_pond', 'military', 'plant_nursery') THEN landuse END,
+    'natural_' || CASE WHEN "natural" IN ('peak', 'volcano', 'saddle', 'cave_entrance') AND way_area IS NULL THEN "natural" END,
+    'natural_' || CASE WHEN "natural" IN ('wood', 'water', 'mud', 'wetland', 'bay', 'spring', 'scree', 'shingle', 'bare_rock', 'sand', 'heath',
+                                          'grassland', 'scrub', 'beach', 'glacier', 'strait', 'cape', 'reef')
+                                          THEN "natural" END,
+    'mountain_pass' || CASE WHEN tags->'mountain_pass' IN ('yes') THEN '' END, -- after natural=saddle to give priority to that tag on the same node
+    'waterway_' || CASE WHEN "waterway" IN ('waterfall') AND way_area IS NULL THEN waterway END,
+    'place_' || CASE WHEN place IN ('island', 'islet') THEN place END,
+    'historic_' || CASE WHEN historic IN ('castle')
+                  THEN historic END,
+    'military_'|| CASE WHEN military IN ('danger_area') THEN military END,
+    'highway_' || CASE WHEN highway IN ('services', 'rest_area') THEN highway END,
+    --'highway_'|| CASE WHEN tags->'ford' IN ('yes', 'stepping_stones') AND way_area IS NULL THEN 'ford' END,
+    'boundary_' || CASE WHEN boundary IN ('aboriginal_lands', 'national_park')
+                              OR (boundary = 'protected_area' AND tags->'protect_class' IN ('1','1a','1b','2','3','4','5','6'))
+                              THEN boundary END,
+    'leisure_' || CASE WHEN leisure IN ('nature_reserve') THEN leisure END,
+    'waterway_' || CASE WHEN waterway IN ('dam', 'weir', 'dock') THEN waterway END,
+    'amenity_' || CASE WHEN amenity IN ('bicycle_parking', 'motorcycle_parking') THEN amenity END,
+    'amenity_' || CASE WHEN amenity IN ('parking') AND (tags->'parking' NOT IN ('underground') OR (tags->'parking') IS NULL) THEN amenity END,
+    'amenity_' || CASE WHEN amenity IN ('parking_entrance')
+                            AND tags->'parking' IN ('multi-storey', 'underground')
+                            AND (access IS NULL OR access NOT IN ('private', 'no', 'customers', 'permit', 'delivery'))
+                            AND way_area IS NULL
+                       THEN amenity END
+  ) AS feature
+$$;
+
+/* Same as carto_amenity_points_medium but just returning a boolean and skipping string concatenation. */
+CREATE OR REPLACE FUNCTION carto_amenity_points_medium_filter(
+  access TEXT,
+  aeroway TEXT,
+  amenity TEXT,
+  barrier TEXT,
+  boundary TEXT,
+  building TEXT,
+  highway TEXT,
+  historic TEXT,
+  landuse TEXT,
+  leisure TEXT,
+  man_made TEXT,
+  military TEXT,
+  "natural" TEXT,
+  place TEXT,
+  power TEXT,
+  ref TEXT,
+  religion TEXT,
+  shop TEXT,
+  tourism TEXT,
+  waterway TEXT,
+  tags HSTORE,
+  way_area REAL
+)
+  RETURNS BOOLEAN
+  LANGUAGE SQL
+  IMMUTABLE PARALLEL SAFE
+AS $$
+SELECT
+  aeroway IN ('apron', 'aerodrome')
+  OR tourism IN ('alpine_hut', 'theme_park', 'wilderness_hut', 'zoo')
+  OR amenity IN ('college', 'ferry_terminal', 'grave_yard', 'hospital',
+    'kindergarten', 'school', 'university')
+  OR leisure IN ('garden', 'golf_course', 'ice_rink', 'marina', 'park',
+      'pitch', 'stadium', 'swimming_pool', 'track')
+  OR power IN ('plant', 'generator', 'substation')
+  OR (
+    man_made IN ('communications_tower', 'lighthouse', 'mast', 'telescope',
+      'tower', 'wastewater_plant', 'water_works', 'works')
+    AND (tags->'location' NOT IN ('roof', 'rooftop') OR NOT (tags ? 'location'))
+  )
+  OR landuse IN ('reservoir', 'basin', 'recreation_ground', 'village_green',
+      'quarry', 'vineyard', 'orchard', 'cemetery', 'residential', 'garages',
+      'meadow', 'grass', 'allotments', 'forest', 'farmyard', 'farmland',
+      'greenhouse_horticulture', 'retail', 'industrial', 'railway',
+      'commercial', 'brownfield', 'landfill', 'construction', 'salt_pond',
+      'military', 'plant_nursery')
+  OR ("natural" IN ('peak', 'volcano', 'saddle', 'cave_entrance') AND way_area IS NULL)
+  OR "natural" IN ('wood', 'water', 'mud', 'wetland', 'bay', 'spring',
+      'scree', 'shingle', 'bare_rock', 'sand', 'heath', 'grassland', 'scrub',
+      'beach', 'glacier', 'strait', 'cape', 'reef')
+  OR tags @> 'mountain_pass=>yes'::hstore
+  OR ("waterway" IN ('waterfall') AND way_area IS NULL)
+  OR place IN ('island', 'islet')
+  OR historic IN ('castle')
+  OR military IN ('danger_area')
+  OR highway IN ('services', 'rest_area')
+  OR boundary IN ('aboriginal_lands', 'national_park')
+  OR (boundary = 'protected_area' AND tags->'protect_class' IN ('1','1a','1b','2','3','4','5','6'))
+  OR leisure IN ('nature_reserve')
+  OR waterway IN ('dam', 'weir', 'dock')
+  OR amenity IN ('bicycle_parking', 'motorcycle_parking')
+  OR amenity IN ('parking') AND (NOT tags?'parking' OR tags->'parking' NOT IN ('underground'))
+  OR (amenity IN ('parking_entrance')
+    AND tags->'parking' IN ('multi-storey', 'underground')
+    AND (access IS NULL OR access NOT IN ('private', 'no', 'customers', 'permit', 'delivery'))
+    AND way_area IS NULL
+  )
+$$;

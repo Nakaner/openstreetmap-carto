@@ -448,7 +448,8 @@
 
 
 #text-poly-low-zoom[zoom < 10],
-#text-point[zoom >= 10] {
+#text-point-medium-zoom[zoom >= 10][zoom < 16],
+#text-point[zoom >= 16] {
   [feature = 'natural_water'],
   [feature = 'landuse_reservoir'],
   [feature = 'landuse_basin'],
@@ -483,7 +484,8 @@
   }
 }
 
-#text-point[zoom >= 14] {
+#text-point-medium-zoom[zoom >= 14][zoom < 16],
+#text-point[zoom >= 16] {
   [feature = 'natural_bay'],
   [feature = 'natural_strait'] {
     text-name: "[name]";

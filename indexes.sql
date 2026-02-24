@@ -4,8 +4,10 @@ CREATE INDEX planet_osm_line_ferry ON planet_osm_line USING GIST (way) WHERE rou
 CREATE INDEX planet_osm_line_label ON planet_osm_line USING GIST (way) WHERE name IS NOT NULL OR (tags @> 'golf=>hole'::hstore AND ref IS NOT NULL);
 CREATE INDEX planet_osm_line_river ON planet_osm_line USING GIST (way) WHERE waterway = 'river';
 CREATE INDEX planet_osm_line_waterway ON planet_osm_line USING GIST (way) WHERE waterway IN ('river', 'canal', 'stream', 'drain', 'ditch', 'fish_pass');
+CREATE INDEX planet_osm_point_amenity_points_medium ON planet_osm_point USING GIST (way) WHERE carto_amenity_points_medium_filter(   access, aeroway, amenity, barrier, boundary, building, highway, historic,   landuse, leisure, man_made, military, "natural", place, power, ref,   religion, shop, tourism, waterway, tags, NULL::REAL);
 CREATE INDEX planet_osm_point_place ON planet_osm_point USING GIST (way) WHERE place IS NOT NULL AND name IS NOT NULL;
 CREATE INDEX planet_osm_polygon_admin ON planet_osm_polygon USING GIST (ST_PointOnSurface(way)) WHERE name IS NOT NULL AND boundary = 'administrative' AND admin_level IN ('0', '1', '2', '3', '4');
+CREATE INDEX planet_osm_polygon_amenity_points_medium ON planet_osm_polygon USING GIST (ST_PointOnSurface(way)) WHERE carto_amenity_points_medium_filter(   access, aeroway, amenity, barrier, boundary, building, highway, historic,   landuse, leisure, man_made, military, "natural", place, power, ref,   religion, shop, tourism, waterway, tags, way_area);
 CREATE INDEX planet_osm_polygon_military ON planet_osm_polygon USING GIST (way) WHERE (landuse = 'military' OR military = 'danger_area') AND building IS NULL;
 CREATE INDEX planet_osm_polygon_name ON planet_osm_polygon USING GIST (ST_PointOnSurface(way)) WHERE name IS NOT NULL;
 CREATE INDEX planet_osm_polygon_name_z6 ON planet_osm_polygon USING GIST (ST_PointOnSurface(way)) WHERE name IS NOT NULL AND way_area > 5980000;

@@ -6,6 +6,12 @@ point:
   # The point table is small, but so are the partial indexes
   place:
     where: place IS NOT NULL AND name IS NOT NULL
+  amenity_points_medium:
+    where: |-
+      carto_amenity_points_medium_filter(
+        access, aeroway, amenity, barrier, boundary, building, highway, historic,
+        landuse, leisure, man_made, military, "natural", place, power, ref,
+        religion, shop, tourism, waterway, tags, NULL::REAL)
 line:
   label:
     where: name IS NOT NULL OR (tags @> 'golf=>hole'::hstore AND ref IS NOT NULL)
@@ -17,6 +23,13 @@ line:
     where: waterway IN ('river', 'canal', 'stream', 'drain', 'ditch', 'fish_pass')
 polygon:
   # The polygon table is by far the largest, and generally the slowest
+  amenity_points_medium:
+    function: ST_PointOnSurface(way)
+    where: |-
+      carto_amenity_points_medium_filter(
+        access, aeroway, amenity, barrier, boundary, building, highway, historic,
+        landuse, leisure, man_made, military, "natural", place, power, ref,
+        religion, shop, tourism, waterway, tags, way_area)
   name:
     function: ST_PointOnSurface(way)
     where: name IS NOT NULL
