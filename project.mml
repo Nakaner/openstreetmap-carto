@@ -485,7 +485,7 @@ Layer:
                 z_order
               FROM planet_osm_line
               WHERE (tunnel IN ('yes', 'building_passage', 'avalanche_protector') OR covered = 'yes')
-                AND highway IS NOT NULL -- end of road select
+                AND carto_highway_filter(highway, !scale_denominator!) -- end of road select
             UNION ALL
             SELECT
                 way,
@@ -729,7 +729,7 @@ Layer:
               WHERE (tunnel IS NULL OR NOT tunnel IN ('yes', 'building_passage', 'avalanche_protector'))
                 AND (covered IS NULL OR NOT covered = 'yes')
                 AND (bridge IS NULL OR NOT bridge IN ('yes', 'boardwalk', 'cantilever', 'covered', 'low_water_crossing', 'movable', 'trestle', 'viaduct'))
-                AND highway IS NOT NULL -- end of road select
+                AND carto_highway_filter(highway, !scale_denominator!) -- end of road select
             UNION ALL
             SELECT
                 way,
@@ -894,7 +894,7 @@ Layer:
                 z_order
               FROM planet_osm_line
               WHERE bridge IN ('yes', 'boardwalk', 'cantilever', 'covered', 'low_water_crossing', 'movable', 'trestle', 'viaduct')
-                AND highway IS NOT NULL -- end of road select
+                AND carto_highway_filter(highway, !scale_denominator!) -- end of road select
             UNION ALL
             SELECT
                 way,

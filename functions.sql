@@ -102,6 +102,23 @@ SELECT
 		WHEN scale_denominator <= 0 OR scale_denominator > 600000000 THEN NULL
 		ELSE CAST(ROUND(LOG(2, 559082264.028 / scale_denominator)) AS integer)
 	END
+END
+$$;
+
+/* Check minimum zoom levels for a few highway types in order to remove them from the result very early. */
+CREATE OR REPLACE FUNCTION carto_highway_filter(highway TEXT, scale_denominator NUMERIC)
+  RETURNS BOOLEAN
+  LANGUAGE SQL
+IMMUTABLE PARALLEL SAFE
+AS $$
+SELECT
+  CASE WHEN highway IS NULL THEN FALSE
+    WHEN highway = 'platform' AND Z(scale_denominator) < 16 THEN FALSE
+    WHEN highway = 'service' AND Z(scale_denominator) < 14 THEN FALSE
+    WHEN highway IN ('pedestrian', 'steps', 'footway') AND Z(scale_denominator) < 14 THEN FALSE
+    WHEN highway IN ('path', 'cycleway', 'living_street', 'bridleway', 'bus_guideway') AND Z(scale_denominator) < 13 THEN FALSE
+    ELSE TRUE
+  END
 $$;
 
 CREATE OR REPLACE FUNCTION carto_amenity_points_medium(
