@@ -4,8 +4,15 @@
 
 point:
   # The point table is small, but so are the partial indexes
-  place:
-    where: place IS NOT NULL AND name IS NOT NULL
+  placenames_medium:
+    where: name IS NOT NULL AND place = ANY ('{city,town}'::text[]) AND NOT (tags @> '"capital"=>"yes"'::hstore)
+  placenames_small:
+    where: |-
+     name IS NOT NULL
+     AND (
+       (place = ANY ('{village,hamlet}'::text[]) AND NOT (tags @> '"capital"=>"yes"'::hstore))
+       OR place = ANY ('{suburb,quarter,neighbourhood,isolated_dwelling,farm}'::text[])
+     )
 line:
   label:
     where: name IS NOT NULL OR (tags @> 'golf=>hole'::hstore AND ref IS NOT NULL)
@@ -26,12 +33,19 @@ polygon:
   admin:
     function: ST_PointOnSurface(way)
     where: name IS NOT NULL AND boundary = 'administrative' AND admin_level IN ('0', '1', '2', '3', '4')
+  country_names:
+    where: name IS NOT NULL AND boundary = 'administrative' AND admin_level = '2' AND osm_id < 0
   nobuilding:
     where: building IS NULL
   military:
     where: (landuse = 'military' OR military = 'danger_area') AND building IS NULL
   water:
     where: waterway IN ('dock', 'riverbank') OR landuse IN ('reservoir', 'basin') OR "natural" IN ('water', 'glacier')
+  water_barriers_poly:
+    where: waterway IN ('dam', 'weir', 'lock_gate')
+  junction:
+    function: ST_PointOnSurface(way)
+    where: junction = 'yes'
   way_area_z6:
     where: way_area > 5980000
   way_area_z10:
